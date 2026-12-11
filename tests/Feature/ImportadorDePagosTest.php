@@ -116,6 +116,24 @@ class ImportadorDePagosTest extends TestCase
         $this->assertSame($importacion->total_filas, $importacion->pagos()->count() + $importacion->filasRechazadas()->count());
     }
 
+    public function test_resume_los_pagos_por_medio_de_pago_incluidos_los_que_quedan_en_cero(): void
+    {
+        $importacion = $this->importador->importar($this->csvConsigna());
+        $repetida = $this->importador->importar($this->csvConsigna());
+
+        $this->assertSame([
+            'transferencia' => ['cantidad' => 2, 'monto_centavos' => 330000],
+            'tarjeta' => ['cantidad' => 2, 'monto_centavos' => 820000],
+            'efectivo' => ['cantidad' => 1, 'monto_centavos' => 95000],
+        ], $importacion->resumenPorMedioPago());
+
+        $this->assertSame([
+            'transferencia' => ['cantidad' => 0, 'monto_centavos' => 0],
+            'tarjeta' => ['cantidad' => 0, 'monto_centavos' => 0],
+            'efectivo' => ['cantidad' => 0, 'monto_centavos' => 0],
+        ], $repetida->resumenPorMedioPago());
+    }
+
     public function test_si_el_archivo_falla_a_mitad_de_camino_no_queda_nada_guardado(): void
     {
         $ruta = $this->archivo(self::ENCABEZADO
