@@ -1,0 +1,11 @@
+documento_cliente,fecha_pago,monto,medio_pago,observaciones
+45678901,2026-04-10,1500,transferencia,Pago en fecha
+38945612,2026-04-09,3200,tarjeta,
+,2026-04-08,1800,efectivo,Documento faltante
+47895632,2026-14-01,2400,transferencia,Fecha inválida
+51234987,2026-04-07,-500,efectivo,Monto negativo
+62345981,2026-04-06,abc,tarjeta,Monto no numérico
+74561239,2026-04-05,2100,,Sin medio de pago
+84561237,2026-04-04,1800,transferencia,
+95612348,2026-04-03,950,efectivo,Cliente frecuente
+33221144,2026-04-02,5000,tarjeta,Pago alto
