@@ -4,7 +4,9 @@ namespace App\Services\ImportacionPagos;
 
 use App\Models\Importacion;
 use App\Models\Pago;
+use App\Services\ImportacionPagos\Exceptions\ArchivoCsvInvalidoException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ImportadorDePagos
 {
@@ -18,45 +20,71 @@ class ImportadorDePagos
 
     public function importar(string $ruta): Importacion
     {
-        return DB::transaction(function () use ($ruta) {
-            $importacion = Importacion::create(['nombre_archivo' => basename($ruta)]);
+        Log::info('Inicio de la importación de pagos.', ['archivo' => $ruta]);
 
-            $totales = [
-                'total_filas' => 0,
-                'total_guardadas' => 0,
-                'total_rechazadas' => 0,
-                'total_duplicadas' => 0,
-                'monto_total_centavos' => 0,
-            ];
+        try {
+            $importacion = DB::transaction(fn () => $this->procesar($ruta));
+        } catch (ArchivoCsvInvalidoException $e) {
+            Log::warning('Archivo de pagos rechazado. No se guardó nada.', [
+                'archivo' => $ruta,
+                'motivo' => $e->getMessage(),
+            ]);
 
-            foreach ($this->lector->leerFilas($ruta) as $numeroLinea => $fila) {
-                $totales['total_filas']++;
+            throw $e;
+        }
 
-                $resultado = $this->validador->validar($fila);
+        Log::info('Importación de pagos terminada.', [
+            'importacion_id' => $importacion->id,
+            'archivo' => $ruta,
+            'total_filas' => $importacion->total_filas,
+            'total_guardadas' => $importacion->total_guardadas,
+            'total_rechazadas' => $importacion->total_rechazadas,
+            'total_duplicadas' => $importacion->total_duplicadas,
+            'monto_total_centavos' => $importacion->monto_total_centavos,
+        ]);
 
-                if (! $resultado->esValida()) {
-                    $this->rechazar($importacion, $numeroLinea, $fila, $resultado->motivos);
-                    $totales['total_rechazadas']++;
+        return $importacion;
+    }
 
-                    continue;
-                }
+    private function procesar(string $ruta): Importacion
+    {
+        $importacion = Importacion::create(['nombre_archivo' => basename($ruta)]);
 
-                if ($this->yaExiste($resultado->datos)) {
-                    $this->rechazar($importacion, $numeroLinea, $fila, [self::MOTIVO_DUPLICADO]);
-                    $totales['total_duplicadas']++;
+        $totales = [
+            'total_filas' => 0,
+            'total_guardadas' => 0,
+            'total_rechazadas' => 0,
+            'total_duplicadas' => 0,
+            'monto_total_centavos' => 0,
+        ];
 
-                    continue;
-                }
+        foreach ($this->lector->leerFilas($ruta) as $numeroLinea => $fila) {
+            $totales['total_filas']++;
 
-                $importacion->pagos()->create([...$resultado->datos, 'numero_linea' => $numeroLinea]);
-                $totales['total_guardadas']++;
-                $totales['monto_total_centavos'] += $resultado->datos['monto_centavos'];
+            $resultado = $this->validador->validar($fila);
+
+            if (! $resultado->esValida()) {
+                $this->rechazar($importacion, $numeroLinea, $fila, $resultado->motivos);
+                $totales['total_rechazadas']++;
+
+                continue;
             }
 
-            $importacion->update($totales);
+            if ($this->yaExiste($resultado->datos)) {
+                $this->rechazar($importacion, $numeroLinea, $fila, [self::MOTIVO_DUPLICADO]);
+                $totales['total_duplicadas']++;
 
-            return $importacion;
-        });
+                continue;
+            }
+
+            $importacion->pagos()->create([...$resultado->datos, 'numero_linea' => $numeroLinea]);
+            $totales['total_guardadas']++;
+            $totales['monto_total_centavos'] += $resultado->datos['monto_centavos'];
+        }
+
+        $importacion->update($totales);
+
+        return $importacion;
     }
 
     private function yaExiste(array $datos): bool

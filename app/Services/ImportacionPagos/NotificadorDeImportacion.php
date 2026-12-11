@@ -32,6 +32,11 @@ class NotificadorDeImportacion
 
         $importacion->update(['email_enviado_en' => now(), 'error_email' => null]);
 
+        Log::info('Resumen de la importación enviado por email.', [
+            'importacion_id' => $importacion->id,
+            'email' => $email,
+        ]);
+
         return true;
     }
 }
