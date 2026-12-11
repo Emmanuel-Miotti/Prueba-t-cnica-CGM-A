@@ -15,8 +15,7 @@ class ImportadorDePagos
     public function __construct(
         private readonly LectorCsvPagos $lector,
         private readonly ValidadorFilaPago $validador,
-    ) {
-    }
+    ) {}
 
     public function importar(string $ruta): Importacion
     {

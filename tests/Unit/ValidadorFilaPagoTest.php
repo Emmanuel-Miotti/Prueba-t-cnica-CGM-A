@@ -20,7 +20,7 @@ class ValidadorFilaPagoTest extends TestCase
     {
         parent::setUp();
 
-        $this->validador = new ValidadorFilaPago();
+        $this->validador = new ValidadorFilaPago;
     }
 
     public function test_una_fila_correcta_devuelve_los_datos_listos_para_guardar(): void

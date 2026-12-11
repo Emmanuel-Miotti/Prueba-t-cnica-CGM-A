@@ -32,6 +32,7 @@ class LectorCsvPagos
                 $numeroLinea++;
 
                 $this->verificarUtf8($valores, $numeroLinea);
+                $this->verificarSinSaltosDeLinea($valores, $numeroLinea);
 
                 if ($this->estaVacia($valores)) {
                     continue;
@@ -77,6 +78,19 @@ class LectorCsvPagos
         foreach ($valores as $valor) {
             if ($valor !== null && ! mb_check_encoding($valor, 'UTF-8')) {
                 throw ArchivoCsvInvalidoException::noEstaEnUtf8($numeroLinea);
+            }
+        }
+    }
+
+    /**
+     * Ningún campo de este archivo tiene saltos de línea. Si aparece uno, casi seguro hay una comilla
+     * sin cerrar que hizo que fgetcsv juntara varias filas en un solo campo.
+     */
+    private function verificarSinSaltosDeLinea(array $valores, int $numeroLinea): void
+    {
+        foreach ($valores as $valor) {
+            if ($valor !== null && strpbrk($valor, "\r\n") !== false) {
+                throw ArchivoCsvInvalidoException::comillaSinCerrar($numeroLinea);
             }
         }
     }

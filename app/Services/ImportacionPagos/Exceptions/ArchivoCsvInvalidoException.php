@@ -26,6 +26,11 @@ class ArchivoCsvInvalidoException extends RuntimeException
         ));
     }
 
+    public static function comillaSinCerrar(int $numeroLinea): self
+    {
+        return new self("La línea {$numeroLinea} tiene un salto de línea dentro de un campo. Probablemente hay una comilla sin cerrar.");
+    }
+
     public static function noEstaEnUtf8(int $numeroLinea): self
     {
         return new self("El archivo no está en UTF-8 (línea {$numeroLinea}).");

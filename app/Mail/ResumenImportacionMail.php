@@ -15,9 +15,7 @@ class ResumenImportacionMail extends Mailable
 
     public const MAXIMO_RECHAZADAS = 50;
 
-    public function __construct(public Importacion $importacion)
-    {
-    }
+    public function __construct(public Importacion $importacion) {}
 
     public function envelope(): Envelope
     {

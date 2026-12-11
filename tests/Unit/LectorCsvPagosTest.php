@@ -18,7 +18,7 @@ class LectorCsvPagosTest extends TestCase
     {
         parent::setUp();
 
-        $this->lector = new LectorCsvPagos();
+        $this->lector = new LectorCsvPagos;
     }
 
     protected function tearDown(): void
@@ -142,6 +142,18 @@ class LectorCsvPagosTest extends TestCase
 
         $this->expectException(ArchivoCsvInvalidoException::class);
         $this->expectExceptionMessage('El archivo no está en UTF-8 (línea 2).');
+
+        iterator_to_array($this->lector->leerFilas($ruta));
+    }
+
+    public function test_rechaza_un_archivo_con_una_comilla_sin_cerrar(): void
+    {
+        $ruta = $this->archivo(self::ENCABEZADO
+            ."45678901,2026-04-10,1500,tarjeta,\"comilla sin cerrar\n"
+            ."38945612,2026-04-09,3200,efectivo,\n");
+
+        $this->expectException(ArchivoCsvInvalidoException::class);
+        $this->expectExceptionMessage('La línea 2 tiene un salto de línea dentro de un campo.');
 
         iterator_to_array($this->lector->leerFilas($ruta));
     }

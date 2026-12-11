@@ -7,8 +7,7 @@ final readonly class ResultadoValidacion
     private function __construct(
         public array $datos,
         public array $motivos,
-    ) {
-    }
+    ) {}
 
     public static function valida(array $datos): self
     {
